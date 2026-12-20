@@ -1281,9 +1281,22 @@ export class Emulator {
         // need it in prod (where Vite will bundle all dependencies, and
         // old Safari does not support module workers).
         const workerType = import.meta.env.DEV ? "module" : "classic";
+        // A build served from a subfolder cannot send Service-Worker-Allowed (GitHub
+        // Pages sends no custom headers), so its worker may control only the folder
+        // it is in: public/emulator-service-worker.js, at the subfolder's top,
+        // loads the bundled worker named in its query.
+        const base = import.meta.env.BASE_URL;
+        const serviceWorkerUrl =
+            base === "/"
+                ? serviceWorkerPath
+                : `${base}emulator-service-worker.js?worker=${encodeURIComponent(serviceWorkerPath)}`;
+        const serviceWorkerScope = base;
         this.#serviceWorkerReady = new Promise((resolve, reject) => {
             navigator.serviceWorker
-                .register(serviceWorkerPath, {scope: "/", type: workerType})
+                .register(serviceWorkerUrl, {
+                    scope: serviceWorkerScope,
+                    type: workerType,
+                })
                 .then(registration => {
                     const init = (serviceWorker: ServiceWorker) => {
                         this.#serviceWorker = serviceWorker;
@@ -1384,7 +1397,7 @@ async function loadDisks(
 
         return {
             ...spec,
-            baseUrl: "/Disk",
+            baseUrl: `${import.meta.env.BASE_URL}Disk`,
             prefetchChunks: d.prefetchChunks,
             persistent: d.persistent,
             isFloppy: d.isFloppy,

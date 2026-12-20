@@ -82,11 +82,21 @@ export async function getCDROMInfo(url: string): Promise<EmulatorCDROM> {
 }
 
 // mac-toolbox-rs playground: a disk from a server on this computer (the compile
-// server, playground/server.py) is read directly, as the server allows CORS and byte
-// ranges. The CD-ROM proxy takes only https URLs of the sites it knows.
+// server, playground/server.py, or the docs served locally) or from this site's own
+// origin (the docs on GitHub Pages, which host this build under /emulator/) is read
+// directly instead of through the CD-ROM proxy, which takes only https URLs of the
+// sites it knows. The whole image is fetched once and read from memory: GitHub Pages
+// compresses disk images and then applies byte ranges to the compressed file, so
+// ranged reads of the URL itself would return the wrong bytes. The disks are small
+// (an 800K floppy is a few KB compressed).
+const MAX_DIRECT_DISK_SIZE = 64 * 1024 * 1024;
+
 function isLocalDiskURL(url: string) {
     try {
-        const {protocol, hostname} = new URL(url);
+        const {protocol, hostname, origin} = new URL(url);
+        if (origin === location.origin) {
+            return true;
+        }
         return (
             protocol === "http:" &&
             (hostname === "127.0.0.1" || hostname === "localhost")
@@ -97,22 +107,24 @@ function isLocalDiskURL(url: string) {
 }
 
 async function fetchLocalDiskInfo(url: string): Promise<EmulatorCDROM> {
-    const response = await fetch(url, {method: "HEAD", cache: "no-store"});
+    const response = await fetch(url, {cache: "no-store"});
     if (!response.ok) {
         throw new Error(
             `Disk request failed: ${response.status} (${response.statusText})`
         );
     }
-    const fileSize = parseInt(response.headers.get("Content-Length") ?? "");
-    if (isNaN(fileSize)) {
-        throw new Error("Disk request failed: no Content-Length");
+    const blob = await response.blob();
+    if (blob.size === 0 || blob.size > MAX_DIRECT_DISK_SIZE) {
+        throw new Error(`Disk request failed: unexpected size ${blob.size}`);
     }
     const name = decodeURIComponent(
         new URL(url).pathname.split("/").pop() ?? "Untitled"
     );
+    const fileSize = blob.size;
     const cdrom: EmulatorCDROM = {
         name,
-        srcUrl: url,
+        // Kept for the life of the page: the emulator reads ranges of it.
+        srcUrl: URL.createObjectURL(blob),
         fileSize,
         coverImageHash: "",
         coverImageSize: [0, 0],

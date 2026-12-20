@@ -187,6 +187,12 @@ export function runDefFromUrl(urlString: string): RunDef | undefined {
         return undefined;
     }
 
+    // A build served from a subfolder (INFINITE_MAC_BASE, as for mac-toolbox-rs's
+    // copy on GitHub Pages) reads its paths as if the subfolder were the root.
+    const base = import.meta.env.BASE_URL;
+    if (base !== "/" && url.pathname.startsWith(base)) {
+        url.pathname = "/" + url.pathname.slice(base.length);
+    }
     const {searchParams, pathname} = url;
 
     let isCustom = searchParams.has("edit");
@@ -397,7 +403,10 @@ export function runDefToUrl(runDef: RunDef, toEmbed: boolean = false): string {
             url.searchParams.set("saved_hd", "false");
         }
     } else {
-        url = new URL(toEmbed ? "/embed" : "/run", location.href);
+        url = new URL(
+            import.meta.env.BASE_URL + (toEmbed ? "embed" : "run"),
+            location.href
+        );
         for (const disk of disks) {
             url.searchParams.append("disk", systemDiskName(disk));
         }

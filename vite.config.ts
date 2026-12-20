@@ -16,6 +16,8 @@ const headers = {
 
 export default defineConfig(() => {
     return {
+        // mac-toolbox-rs: a build served from a subfolder (/emulator/ on GitHub Pages).
+        base: process.env.INFINITE_MAC_BASE ?? "/",
         lint: {
             plugins: ["typescript", "unicorn", "oxc", "react", "import"],
             // Use Oxlint correctness checks plus the project rules below.
