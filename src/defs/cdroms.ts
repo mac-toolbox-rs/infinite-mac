@@ -75,7 +75,53 @@ export async function getCDROMInfo(url: string): Promise<EmulatorCDROM> {
     if (isCompressedCDROMURL(url)) {
         return fetchCompressedCDROMInfo(url);
     }
+    if (isLocalDiskURL(url)) {
+        return fetchLocalDiskInfo(url);
+    }
     return fetchCDROMInfo(url);
+}
+
+// mac-toolbox-rs playground: a disk from a server on this computer (the compile
+// server, playground/server.py) is read directly, as the server allows CORS and byte
+// ranges. The CD-ROM proxy takes only https URLs of the sites it knows.
+function isLocalDiskURL(url: string) {
+    try {
+        const {protocol, hostname} = new URL(url);
+        return (
+            protocol === "http:" &&
+            (hostname === "127.0.0.1" || hostname === "localhost")
+        );
+    } catch {
+        return false;
+    }
+}
+
+async function fetchLocalDiskInfo(url: string): Promise<EmulatorCDROM> {
+    const response = await fetch(url, {method: "HEAD", cache: "no-store"});
+    if (!response.ok) {
+        throw new Error(
+            `Disk request failed: ${response.status} (${response.statusText})`
+        );
+    }
+    const fileSize = parseInt(response.headers.get("Content-Length") ?? "");
+    if (isNaN(fileSize)) {
+        throw new Error("Disk request failed: no Content-Length");
+    }
+    const name = decodeURIComponent(
+        new URL(url).pathname.split("/").pop() ?? "Untitled"
+    );
+    const cdrom: EmulatorCDROM = {
+        name,
+        srcUrl: url,
+        fileSize,
+        coverImageHash: "",
+        coverImageSize: [0, 0],
+        fetchMode: "cors",
+    };
+    if (isFloppyDiskImageFile({name, size: fileSize})) {
+        cdrom.isFloppy = true;
+    }
+    return cdrom;
 }
 
 async function fetchCDROMInfo(cdromURL: string): Promise<EmulatorCDROM> {

@@ -5,6 +5,10 @@ const headers = {
     // Allow SharedArrayBuffer to work locally
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Embedder-Policy": "require-corp",
+    // mac-toolbox-rs playground: the embed may be framed by a cross-origin isolated
+    // page (the docs site), which needs this of a cross-origin frame. The production
+    // worker already sends it.
+    "Cross-Origin-Resource-Policy": "cross-origin",
     // Allow the service worker to intercept all paths, even when
     // initiated from a year subpath.
     "Service-Worker-Allowed": "/",

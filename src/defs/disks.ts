@@ -541,6 +541,28 @@ export const SYSTEM_7_5_3_PPC: SystemDiskDef = {
     generatedSpec: () => import("@/Data/System 7.5.3 (PPC) HD.dsk.json"),
 };
 
+// The mac-toolbox-rs playground's system disks: System 7.5.3 with the Run Launcher
+// in Startup Items, which starts the application on a disk named "Run" (the compile
+// server's, given as disk_url). Made by mac-toolbox-rs/playground/make-run-disks.py.
+// Not in ALL_DISKS, so the home page does not list them; the embed finds them by name
+// ("System 7.5.3 - Run", "System 7.5.3 - PowerPC Run").
+export const SYSTEM_7_5_3_RUN: SystemDiskDef = {
+    ...SYSTEM_7_5_3,
+    displaySubtitle: "Run",
+    description: "System 7.5.3 that starts the program on the disk Run.",
+    notable: false,
+    generatedSpec: () => import("@/Data/System 7.5.3 (Run) HD.dsk.json"),
+};
+
+export const SYSTEM_7_5_3_PPC_RUN: SystemDiskDef = {
+    ...SYSTEM_7_5_3_PPC,
+    displaySubtitle: "PowerPC Run",
+    description: "System 7.5.3 (PowerPC) that starts the program on the disk Run.",
+    generatedSpec: () => import("@/Data/System 7.5.3 (PPC Run) HD.dsk.json"),
+};
+
+export const PLAYGROUND_DISKS = [SYSTEM_7_5_3_RUN, SYSTEM_7_5_3_PPC_RUN];
+
 export const KANJITALK_7_5_3: SystemDiskDef = {
     displayName: "KanjiTalk 7.5.3",
     description: "Japanese edition of System 7.5.3.",
@@ -2700,7 +2722,7 @@ export const FLOPPY_DISKS = [
 
 export const SYSTEM_DISKS_BY_NAME: {[name: string]: SystemDiskDef} =
     Object.fromEntries(
-        ALL_DISKS.filter(isSystemDiskDef).map(disk => [
+        [...ALL_DISKS, ...PLAYGROUND_DISKS].filter(isSystemDiskDef).map(disk => [
             systemDiskName(disk),
             disk,
         ])

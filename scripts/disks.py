@@ -162,6 +162,12 @@ SYSTEM_753 = Disk(name="System 7.5.3 HD.dsk")
 
 SYSTEM_753_PPC = Disk(name="System 7.5.3 (PPC) HD.dsk")
 
+# mac-toolbox-rs playground: System 7.5.3 with the Run Launcher in Startup Items, made
+# by mac-toolbox-rs/playground/make-run-disks.py.
+SYSTEM_753_RUN = Disk(name="System 7.5.3 (Run) HD.dsk")
+
+SYSTEM_753_PPC_RUN = Disk(name="System 7.5.3 (PPC Run) HD.dsk")
+
 SYSTEM_755 = Disk(name="System 7.5.5 HD.dsk")
 
 MAC_OS_76 = Disk(
@@ -628,6 +634,8 @@ ALL_DISKS = [
     SYSTEM_752,
     SYSTEM_753,
     SYSTEM_753_PPC,
+    SYSTEM_753_RUN,
+    SYSTEM_753_PPC_RUN,
     KANJITALK_753,
     SYSTEM_755,
     MAC_OS_76,
